@@ -119,34 +119,27 @@ function RearPortMark({ kind }: { kind: RearMarkKind }) {
     ctx.textAlign = 'center'
 
     if (kind === 'power') {
-      // Vertical "5V 4A"
-      ctx.save()
-      ctx.translate(72, 128)
-      ctx.rotate(-Math.PI / 2)
-      ctx.font = '700 42px "DM Sans", sans-serif'
-      ctx.fillText('5V 4A', 0, 14)
-      ctx.restore()
-      // DC center-positive polarity glyph
-      ctx.beginPath()
-      ctx.arc(168, 100, 28, 0, Math.PI * 2)
-      ctx.stroke()
-      ctx.beginPath()
-      ctx.arc(168, 100, 8, 0, Math.PI * 2)
-      ctx.fill()
-      // broken outer ring bars → −
-      ctx.beginPath()
-      ctx.moveTo(132, 100)
-      ctx.lineTo(118, 100)
-      ctx.moveTo(204, 100)
-      ctx.lineTo(218, 100)
-      ctx.stroke()
+      // Compact DC polarity (marks sit ABOVE the horizontal port row)
       ctx.font = '700 36px "DM Sans", sans-serif'
-      ctx.fillText('−', 100, 112)
-      ctx.fillText('+', 236, 112)
-      // lead from center to +
+      ctx.fillText('5V 4A', 128, 48)
       ctx.beginPath()
-      ctx.moveTo(176, 100)
-      ctx.lineTo(220, 100)
+      ctx.arc(128, 140, 36, 0, Math.PI * 2)
+      ctx.stroke()
+      ctx.beginPath()
+      ctx.arc(128, 140, 10, 0, Math.PI * 2)
+      ctx.fill()
+      ctx.beginPath()
+      ctx.moveTo(84, 140)
+      ctx.lineTo(68, 140)
+      ctx.moveTo(172, 140)
+      ctx.lineTo(188, 140)
+      ctx.stroke()
+      ctx.font = '700 32px "DM Sans", sans-serif'
+      ctx.fillText('−', 52, 150)
+      ctx.fillText('+', 212, 150)
+      ctx.beginPath()
+      ctx.moveTo(138, 140)
+      ctx.lineTo(200, 140)
       ctx.stroke()
     } else if (kind === 'data') {
       // Circle with bidirectional arrow through center
@@ -157,7 +150,6 @@ function RearPortMark({ kind }: { kind: RearMarkKind }) {
       ctx.moveTo(48, 128)
       ctx.lineTo(208, 128)
       ctx.stroke()
-      // arrow heads
       ctx.beginPath()
       ctx.moveTo(48, 128)
       ctx.lineTo(68, 112)
@@ -169,34 +161,32 @@ function RearPortMark({ kind }: { kind: RearMarkKind }) {
       ctx.lineTo(188, 144)
       ctx.stroke()
     } else {
-      // Yellow warning triangle
+      // Yellow warning + T2 + Type BF (stacked for above-port placement)
       ctx.fillStyle = '#e6c200'
       ctx.strokeStyle = '#111'
       ctx.lineWidth = 4
       ctx.beginPath()
-      ctx.moveTo(128, 28)
-      ctx.lineTo(198, 148)
-      ctx.lineTo(58, 148)
+      ctx.moveTo(128, 16)
+      ctx.lineTo(186, 112)
+      ctx.lineTo(70, 112)
       ctx.closePath()
       ctx.fill()
       ctx.stroke()
       ctx.fillStyle = '#111'
-      ctx.font = '800 72px "DM Sans", sans-serif'
-      ctx.fillText('!', 128, 128)
-      // T2
+      ctx.font = '800 56px "DM Sans", sans-serif'
+      ctx.fillText('!', 128, 96)
       ctx.fillStyle = ink
-      ctx.font = '700 48px "DM Sans", sans-serif'
-      ctx.fillText('T2', 128, 188)
-      // Type BF applied-part square (person in box)
+      ctx.font = '700 40px "DM Sans", sans-serif'
+      ctx.fillText('T2', 128, 152)
       ctx.strokeStyle = ink
       ctx.lineWidth = 5
-      ctx.strokeRect(88, 200, 80, 48)
+      ctx.strokeRect(94, 168, 68, 56)
       ctx.beginPath()
-      ctx.arc(128, 214, 7, 0, Math.PI * 2)
+      ctx.arc(128, 186, 7, 0, Math.PI * 2)
       ctx.fill()
-      ctx.fillRect(120, 222, 16, 18)
-      ctx.fillRect(110, 226, 8, 14)
-      ctx.fillRect(138, 226, 8, 14)
+      ctx.fillRect(121, 194, 14, 16)
+      ctx.fillRect(112, 198, 8, 14)
+      ctx.fillRect(136, 198, 8, 14)
     }
 
     const t = new THREE.CanvasTexture(c)
@@ -206,9 +196,10 @@ function RearPortMark({ kind }: { kind: RearMarkKind }) {
     return t
   }, [kind])
 
+  // Sit just above each port on the rear face
   return (
-    <mesh position={[0.1, 0, -0.012]} rotation={[0, Math.PI, 0]} renderOrder={2}>
-      <planeGeometry args={[0.15, 0.15]} />
+    <mesh position={[0, 0.09, -0.012]} rotation={[0, Math.PI, 0]} renderOrder={2}>
+      <planeGeometry args={[0.12, 0.12]} />
       <meshStandardMaterial
         map={map}
         transparent
@@ -990,37 +981,41 @@ export default function Hes7Model() {
           </group>
         ))}
 
-        {/* Rear aux ports — vertical recess with silkscreen marks (photo ref) */}
-        <group position={[-0.38, -0.28, -0.155]}>
-          {/* recessed dark bay */}
-          <mesh position={[0.06, 0, 0.01]}>
-            <boxGeometry args={[0.28, 0.42, 0.02]} />
+        {/* Rear aux ports — horizontal row on LEFT; Konsung plate on RIGHT (rear photo) */}
+        <group position={[-0.42, -0.32, -0.155]}>
+          {/* wide shallow recess */}
+          <mesh position={[0.12, 0.02, 0.01]}>
+            <boxGeometry args={[0.48, 0.22, 0.02]} />
             <meshStandardMaterial color="#23262a" roughness={0.82} />
           </mesh>
+          {/* screw bottom-left of recess */}
+          <group position={[-0.08, -0.07, -0.002]} rotation={[Math.PI / 2, 0, 0]}>
+            <Screw dark />
+          </group>
           {(
             [
-              { y: 0.13, color: '#e07020', mark: 'power' as const },
-              { y: 0, color: '#c03030', mark: 'data' as const },
-              { y: -0.13, color: '#2f7fd4', mark: 't2' as const },
+              { x: 0, color: '#e07020', mark: 'power' as const },
+              { x: 0.12, color: '#c03030', mark: 'data' as const },
+              { x: 0.24, color: '#2f7fd4', mark: 't2' as const },
             ] as const
           ).map((p) => (
-            <group key={p.mark} position={[0, p.y, 0]}>
+            <group key={p.mark} position={[p.x, 0, 0]}>
               <mesh rotation={[Math.PI / 2, 0, 0]}>
-                <cylinderGeometry args={[0.042, 0.042, 0.02, 24]} />
+                <cylinderGeometry args={[0.04, 0.04, 0.02, 24]} />
                 <meshStandardMaterial color={p.color} roughness={0.4} />
               </mesh>
-              {/* key notch at 3 o'clock */}
-              <mesh position={[0.038, 0, -0.006]}>
-                <boxGeometry args={[0.012, 0.01, 0.01]} />
+              {/* key notch toward bottom of recess */}
+              <mesh position={[0, -0.036, -0.006]}>
+                <boxGeometry args={[0.01, 0.012, 0.01]} />
                 <meshStandardMaterial color={p.color} roughness={0.4} />
               </mesh>
               <mesh position={[0, 0, -0.008]} rotation={[Math.PI / 2, 0, 0]}>
-                <cylinderGeometry args={[0.028, 0.028, 0.016, 24]} />
+                <cylinderGeometry args={[0.026, 0.026, 0.016, 24]} />
                 <meshStandardMaterial color="#0d0d0d" />
               </mesh>
               {Array.from({ length: 4 }).map((_, i) => {
                 const a = (i / 4) * Math.PI * 2 + Math.PI / 4
-                const r = 0.012
+                const r = 0.011
                 return (
                   <mesh
                     key={i}
@@ -1037,17 +1032,17 @@ export default function Hes7Model() {
           ))}
         </group>
 
-        {/* label plate */}
-        <mesh position={[0.4, -0.28, -0.155]} castShadow>
-          <boxGeometry args={[0.52, 0.3, 0.012]} />
+        {/* Konsung label plate — RIGHT side of dark module */}
+        <mesh position={[0.38, -0.3, -0.155]} castShadow>
+          <boxGeometry args={[0.55, 0.32, 0.012]} />
           <meshStandardMaterial color="#f5f5f3" roughness={0.48} />
         </mesh>
-        <mesh position={[0.4, -0.28, -0.162]} rotation={[0, Math.PI, 0]}>
-          <planeGeometry args={[0.49, 0.27]} />
+        <mesh position={[0.38, -0.3, -0.162]} rotation={[0, Math.PI, 0]}>
+          <planeGeometry args={[0.52, 0.29]} />
           <meshBasicMaterial map={plateMap} />
         </mesh>
 
-        <group position={[0.52, 0.02, -0.155]} rotation={[Math.PI / 2, 0, 0]}>
+        <group position={[0.55, 0.02, -0.155]} rotation={[Math.PI / 2, 0, 0]}>
           <Screw dark />
         </group>
       </group>
