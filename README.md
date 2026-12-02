@@ -1,6 +1,6 @@
 # Konsung HES-7 — Visor 3D
 
-Visor interactivo (órbita / zoom) del monitor paciente **Konsung HES-7** para TostaMel.
+Visor interactivo (órbita / zoom) del monitor paciente **Konsung HES-7**.
 
 Modelo procedural de calidad product-viz (no fotogrametría), con texturas canvas y geometría detallada de puertos, botones, módulo posterior, clips de cable y kickstand.
 

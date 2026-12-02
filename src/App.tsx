@@ -11,7 +11,6 @@ export default function App() {
       <div className="chrome">
         <div className="chrome__top">
           <header className="brand">
-            <p className="brand__eyebrow">TostaMel · Visor de producto</p>
             <h1 className="brand__title">Konsung HES-7</h1>
             <p className="brand__caption">
               Monitor paciente multiparamétrico. Orbita y acerca el modelo 3D
