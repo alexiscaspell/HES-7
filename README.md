@@ -22,10 +22,14 @@ npm run preview
 
 ## GitHub Pages
 
-Despliegue automático desde `main` vía Actions.
+URL: https://alexiscaspell.github.io/HES-7/
 
-- URL esperada: https://alexiscaspell.github.io/HES-7/
-- Si es la primera vez: **Settings → Pages → Source = GitHub Actions**
+Hoy Pages está en **Deploy from a branch** (`main` /). Por eso `npm run build`
+también copia `dist/` a la raíz del repo (`index.html` + `assets/`) para que
+GitHub sirva el bundle de producción (no el HTML de Vite con `/src/main.tsx`).
+
+Alternativa (opcional): Settings → Pages → Source = **GitHub Actions** y usar
+el workflow `.github/workflows/deploy-pages.yml`.
 
 ## Notas
 
