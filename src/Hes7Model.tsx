@@ -538,26 +538,8 @@ export default function Hes7Model() {
         </group>
       ))}
 
-      {/* Kickstand: plate from rear hinge down to floor */}
-      <group position={[0, -H / 2 + 0.08, -D / 2 - 0.02]}>
-        <mesh position={[0, -0.02, -0.02]} rotation={[0, 0, Math.PI / 2]}>
-          <cylinderGeometry args={[0.014, 0.014, 0.95, 16]} />
-          <meshStandardMaterial color={WHITE_DARK} roughness={0.5} />
-        </mesh>
-        <group position={[0, -0.22, -0.28]} rotation={[0.95, 0, 0]}>
-          <RoundedBox args={[0.95, 0.028, 0.55]} radius={0.01} smoothness={4} castShadow>
-            <meshStandardMaterial color={WHITE} roughness={0.58} />
-          </RoundedBox>
-          {[-0.35, 0.35].map((x) => (
-            <mesh key={x} position={[x, -0.018, 0.22]} castShadow>
-              <cylinderGeometry args={[0.028, 0.03, 0.014, 12]} />
-              <meshStandardMaterial color="#2e2e2e" roughness={0.92} />
-            </mesh>
-          ))}
-        </group>
-      </group>
-
-      {/* Rubber feet flush under front bottom edge */}
+      {/* No kickstand: real unit uses a hinged U-frame; omit rather than a floating plate.
+          Device rests on front rubber feet for the product viewer. */}
       {[-0.75, 0.75].map((x) => (
         <mesh key={x} position={[x, -H / 2 - 0.01, 0.05]} castShadow>
           <cylinderGeometry args={[0.035, 0.038, 0.018, 16]} />
