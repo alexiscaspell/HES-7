@@ -277,136 +277,101 @@ function ClinicalPort({
   )
 }
 
-/** Full right-recess silkscreen strip — faces +X so it stays visible in profile. */
-function RightIoLegend() {
+type SideIconKind = 'sim' | 'sd' | 'usb' | 'ethernet'
+
+/** Small square icon on the +X face (keeps aspect — not stretched). */
+function SideIoIcon({ kind }: { kind: SideIconKind }) {
   const map = useMemo(() => {
     const c = document.createElement('canvas')
-    // Tall strip matching the recess (Y up in texture = top of panel)
-    c.width = 256
-    c.height = 1024
+    c.width = 128
+    c.height = 128
     const ctx = c.getContext('2d')!
-    ctx.clearRect(0, 0, 256, 1024)
-
+    ctx.clearRect(0, 0, 128, 128)
     const ink = '#2a2a28'
-    const drawAt = (cy: number, draw: (x: number, y: number) => void) => {
-      ctx.save()
-      ctx.translate(128, cy)
-      draw(0, 0)
-      ctx.restore()
-    }
-
-    const stroke = (w = 5) => {
-      ctx.strokeStyle = ink
-      ctx.fillStyle = ink
-      ctx.lineWidth = w
-      ctx.lineCap = 'round'
-      ctx.lineJoin = 'round'
-    }
-
-    // Y positions mapped from panel layout (0 = top of texture)
-    // Panel local y: 0.40 sim, 0.34 sd, 0.22 usb, 0.10 micro, -0.02 usb, -0.16 eth
-    // Texture: top=0 … bottom=1024, panel y 0.48→-0.48 ≈ map
-    const yOf = (localY: number) => ((0.48 - localY) / 0.96) * 1024
-
-    // SIM
-    drawAt(yOf(0.4), () => {
-      stroke(6)
+    ctx.strokeStyle = ink
+    ctx.fillStyle = ink
+    ctx.lineWidth = 5
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
+    if (kind === 'sim') {
       ctx.beginPath()
-      ctx.moveTo(-28, -36)
-      ctx.lineTo(8, -36)
-      ctx.lineTo(22, -22)
-      ctx.lineTo(22, 36)
-      ctx.lineTo(-28, 36)
+      ctx.moveTo(40, 28)
+      ctx.lineTo(78, 28)
+      ctx.lineTo(92, 42)
+      ctx.lineTo(92, 100)
+      ctx.lineTo(40, 100)
       ctx.closePath()
       ctx.stroke()
-      ctx.strokeRect(-16, -8, 24, 28)
+      ctx.strokeRect(50, 52, 28, 32)
       ctx.beginPath()
-      ctx.moveTo(-3, -48)
-      ctx.lineTo(-3, -36)
-      ctx.moveTo(-14, -42)
-      ctx.lineTo(-3, -30)
-      ctx.lineTo(8, -42)
+      ctx.moveTo(66, 14)
+      ctx.lineTo(66, 28)
+      ctx.moveTo(56, 20)
+      ctx.lineTo(66, 32)
+      ctx.lineTo(76, 20)
       ctx.stroke()
-    })
-
-    // microSD
-    drawAt(yOf(0.34), () => {
-      stroke(6)
-      ctx.strokeRect(-22, -30, 36, 52)
+    } else if (kind === 'sd') {
+      ctx.strokeRect(42, 34, 40, 58)
       ctx.beginPath()
-      ctx.moveTo(14, -30)
-      ctx.lineTo(28, -16)
-      ctx.lineTo(28, 22)
-      ctx.lineTo(14, 22)
+      ctx.moveTo(82, 34)
+      ctx.lineTo(96, 48)
+      ctx.lineTo(96, 92)
+      ctx.lineTo(82, 92)
       ctx.stroke()
       ctx.beginPath()
-      ctx.moveTo(-4, -46)
-      ctx.lineTo(-4, -30)
-      ctx.moveTo(-16, -38)
-      ctx.lineTo(-4, -26)
-      ctx.lineTo(8, -38)
+      ctx.moveTo(62, 18)
+      ctx.lineTo(62, 34)
+      ctx.moveTo(52, 26)
+      ctx.lineTo(62, 38)
+      ctx.lineTo(72, 26)
       ctx.stroke()
-    })
-
-    const usbTrident = () => {
-      stroke(6)
+    } else if (kind === 'usb') {
       ctx.beginPath()
-      ctx.moveTo(0, 40)
-      ctx.lineTo(0, -8)
+      ctx.moveTo(64, 108)
+      ctx.lineTo(64, 55)
       ctx.stroke()
       ctx.beginPath()
-      ctx.arc(0, -22, 12, 0, Math.PI * 2)
+      ctx.arc(64, 40, 11, 0, Math.PI * 2)
       ctx.stroke()
       ctx.beginPath()
-      ctx.moveTo(0, 8)
-      ctx.lineTo(-26, -14)
-      ctx.moveTo(0, 8)
-      ctx.lineTo(26, -14)
+      ctx.moveTo(64, 70)
+      ctx.lineTo(40, 48)
+      ctx.moveTo(64, 70)
+      ctx.lineTo(88, 48)
       ctx.stroke()
-      ctx.fillRect(-34, -24, 14, 14)
+      ctx.fillRect(34, 40, 12, 12)
       ctx.beginPath()
-      ctx.moveTo(26, -28)
-      ctx.lineTo(38, -14)
-      ctx.lineTo(14, -14)
+      ctx.moveTo(88, 36)
+      ctx.lineTo(98, 48)
+      ctx.lineTo(78, 48)
       ctx.closePath()
       ctx.fill()
-    }
-
-    drawAt(yOf(0.22), usbTrident)
-    drawAt(yOf(0.1), usbTrident)
-    drawAt(yOf(-0.02), usbTrident)
-
-    // Ethernet
-    drawAt(yOf(-0.16), () => {
-      stroke(6)
-      ctx.strokeRect(-16, -40, 32, 24)
-      ctx.strokeRect(-40, 8, 28, 22)
-      ctx.strokeRect(12, 8, 28, 22)
+    } else {
+      ctx.strokeRect(48, 24, 32, 24)
+      ctx.strokeRect(22, 76, 28, 22)
+      ctx.strokeRect(78, 76, 28, 22)
       ctx.beginPath()
-      ctx.moveTo(0, -16)
-      ctx.lineTo(0, 0)
-      ctx.moveTo(0, 0)
-      ctx.lineTo(-26, 8)
-      ctx.moveTo(0, 0)
-      ctx.lineTo(26, 8)
+      ctx.moveTo(64, 48)
+      ctx.lineTo(64, 66)
+      ctx.moveTo(64, 66)
+      ctx.lineTo(36, 76)
+      ctx.moveTo(64, 66)
+      ctx.lineTo(92, 76)
       ctx.stroke()
-    })
-
+    }
     const t = new THREE.CanvasTexture(c)
     t.colorSpace = THREE.SRGBColorSpace
-    t.anisotropy = 8
     t.premultiplyAlpha = true
     return t
-  }, [])
+  }, [kind])
 
   return (
-    <mesh position={[0.012, 0, 0.042]} rotation={[0, Math.PI / 2, 0]} renderOrder={3}>
-      {/* width = Z span on side face, height = Y */}
-      <planeGeometry args={[0.055, 0.92]} />
+    <mesh rotation={[0, Math.PI / 2, 0]} renderOrder={3}>
+      <planeGeometry args={[0.032, 0.032]} />
       <meshBasicMaterial
         map={map}
         transparent
-        alphaTest={0.08}
+        alphaTest={0.1}
         depthWrite={false}
         side={THREE.DoubleSide}
       />
@@ -869,38 +834,54 @@ export default function Hes7Model() {
 
       {/* Right I/O recess: SIM, microSD, USB-A×4, micro-USB, Ethernet, speaker */}
       <group position={[W / 2 - 0.01, 0.02, 0.01]}>
-        {/* Recess trough — open outward so side view sees the floor + legend */}
+        {/* Recess trough — open outward so side view sees the floor + icons */}
         <mesh position={[-0.002, 0, 0]}>
           <boxGeometry args={[0.012, 0.95, 0.14]} />
           <meshStandardMaterial color="#ecece8" roughness={0.62} />
         </mesh>
-        {/* Silkscreen legend on the outward (+X) face — visible in profile */}
-        <RightIoLegend />
 
         {/* SIM */}
         <group position={[0.01, 0.4, -0.01]}>
           <CardSlot width={0.04} />
+          <group position={[0.008, 0, 0.038]}>
+            <SideIoIcon kind="sim" />
+          </group>
         </group>
         {/* microSD */}
         <group position={[0.01, 0.34, -0.01]}>
           <CardSlot width={0.032} />
+          <group position={[0.008, 0, 0.038]}>
+            <SideIoIcon kind="sd" />
+          </group>
         </group>
 
         {/* Dual USB-A (upper) */}
         <group position={[0.01, 0.22, -0.01]}>
           <DualUsbA />
+          <group position={[0.008, 0, 0.042]}>
+            <SideIoIcon kind="usb" />
+          </group>
         </group>
         {/* Micro-USB */}
         <group position={[0.01, 0.1, -0.01]}>
           <MicroUsb />
+          <group position={[0.008, 0, 0.04]}>
+            <SideIoIcon kind="usb" />
+          </group>
         </group>
         {/* Dual USB-A (lower) */}
         <group position={[0.01, -0.02, -0.01]}>
           <DualUsbA />
+          <group position={[0.008, 0, 0.042]}>
+            <SideIoIcon kind="usb" />
+          </group>
         </group>
         {/* Ethernet RJ45 */}
         <group position={[0.01, -0.16, -0.01]}>
           <EthernetPort />
+          <group position={[0.008, 0, 0.042]}>
+            <SideIoIcon kind="ethernet" />
+          </group>
         </group>
 
         {/* Speaker grille — circular hole pattern */}
