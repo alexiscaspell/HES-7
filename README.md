@@ -20,6 +20,13 @@ npm run build
 npm run preview
 ```
 
+## GitHub Pages
+
+Despliegue automático desde `main` vía Actions.
+
+- URL esperada: https://alexiscaspell.github.io/HES-7/
+- Si es la primera vez: **Settings → Pages → Source = GitHub Actions**
+
 ## Notas
 
 - UI en español.
