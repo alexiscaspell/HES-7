@@ -353,7 +353,17 @@ function Screw({ dark = false }: { dark?: boolean }) {
   )
 }
 
-function FrontButton({ label, width = 0.13 }: { label: string; width?: number }) {
+type FrontGlyph = 'power' | 'camera' | 'text'
+
+function FrontButton({
+  label,
+  width = 0.13,
+  glyph = 'text',
+}: {
+  label?: string
+  width?: number
+  glyph?: FrontGlyph
+}) {
   const tex = useMemo(() => {
     const c = document.createElement('canvas')
     c.width = 128
@@ -361,24 +371,187 @@ function FrontButton({ label, width = 0.13 }: { label: string; width?: number })
     const ctx = c.getContext('2d')!
     ctx.fillStyle = '#ebebe8'
     ctx.fillRect(0, 0, 128, 64)
-    ctx.strokeStyle = '#c8c8c2'
+    ctx.strokeStyle = '#bdbdb8'
+    ctx.lineWidth = 3
+    ctx.strokeRect(3, 3, 122, 58)
+    ctx.fillStyle = '#222'
+    ctx.strokeStyle = '#222'
     ctx.lineWidth = 4
-    ctx.strokeRect(2, 2, 124, 60)
-    ctx.fillStyle = '#1a1a1a'
-    ctx.font = `700 ${label.length > 3 ? 22 : 28}px "DM Sans", sans-serif`
+    ctx.lineCap = 'round'
     ctx.textAlign = 'center'
     ctx.textBaseline = 'middle'
-    ctx.fillText(label, 64, 34)
+    if (glyph === 'power') {
+      ctx.beginPath()
+      ctx.arc(64, 34, 16, -Math.PI * 0.72, Math.PI * 0.72)
+      ctx.stroke()
+      ctx.beginPath()
+      ctx.moveTo(64, 16)
+      ctx.lineTo(64, 32)
+      ctx.stroke()
+    } else if (glyph === 'camera') {
+      // camera body
+      ctx.strokeRect(38, 22, 52, 28)
+      ctx.beginPath()
+      ctx.arc(64, 36, 10, 0, Math.PI * 2)
+      ctx.stroke()
+      ctx.fillRect(78, 18, 8, 6)
+    } else {
+      ctx.font = `700 ${label && label.length > 3 ? 22 : 28}px "DM Sans", sans-serif`
+      ctx.fillText(label ?? '', 64, 34)
+    }
     const t = new THREE.CanvasTexture(c)
     t.colorSpace = THREE.SRGBColorSpace
     return t
-  }, [label])
+  }, [label, glyph])
 
   return (
     <mesh castShadow>
-      <boxGeometry args={[width, 0.065, 0.016]} />
+      <boxGeometry args={[width, 0.065, 0.012]} />
       <meshStandardMaterial map={tex} roughness={0.5} />
     </mesh>
+  )
+}
+
+function FrontPowerGlyph() {
+  const map = useMemo(() => {
+    const c = document.createElement('canvas')
+    c.width = 128
+    c.height = 128
+    const ctx = c.getContext('2d')!
+    ctx.clearRect(0, 0, 128, 128)
+    ctx.strokeStyle = '#222'
+    ctx.lineWidth = 7
+    ctx.lineCap = 'round'
+    ctx.beginPath()
+    ctx.arc(64, 68, 30, -Math.PI * 0.75, Math.PI * 0.75)
+    ctx.stroke()
+    ctx.beginPath()
+    ctx.moveTo(64, 28)
+    ctx.lineTo(64, 62)
+    ctx.stroke()
+    const t = new THREE.CanvasTexture(c)
+    t.colorSpace = THREE.SRGBColorSpace
+    t.premultiplyAlpha = true
+    return t
+  }, [])
+  return (
+    <mesh position={[0, 0, 0.007]} renderOrder={3}>
+      <planeGeometry args={[0.055, 0.055]} />
+      <meshStandardMaterial
+        map={map}
+        transparent
+        alphaTest={0.12}
+        depthWrite={false}
+        roughness={0.55}
+      />
+    </mesh>
+  )
+}
+
+/** Battery icon + status LED pill, silkscreened on the bezel */
+function BatteryStatus() {
+  const map = useMemo(() => {
+    const c = document.createElement('canvas')
+    c.width = 256
+    c.height = 96
+    const ctx = c.getContext('2d')!
+    ctx.clearRect(0, 0, 256, 96)
+    const ink = '#2a2a28'
+    ctx.strokeStyle = ink
+    ctx.fillStyle = ink
+    ctx.lineWidth = 5
+    // battery outline
+    ctx.beginPath()
+    ctx.roundRect(24, 30, 70, 36, 4)
+    ctx.stroke()
+    ctx.fillRect(94, 40, 8, 16)
+    ctx.fillRect(32, 38, 40, 20)
+    // status LED pill
+    ctx.beginPath()
+    ctx.roundRect(120, 36, 100, 24, 12)
+    ctx.stroke()
+    ctx.globalAlpha = 0.35
+    ctx.fillStyle = '#3d9e5a'
+    ctx.beginPath()
+    ctx.roundRect(126, 40, 50, 16, 8)
+    ctx.fill()
+    ctx.globalAlpha = 1
+    const t = new THREE.CanvasTexture(c)
+    t.colorSpace = THREE.SRGBColorSpace
+    t.premultiplyAlpha = true
+    return t
+  }, [])
+  return (
+    <mesh position={[0, 0.012, 0.001]} renderOrder={2}>
+      <planeGeometry args={[0.2, 0.075]} />
+      <meshStandardMaterial
+        map={map}
+        transparent
+        alphaTest={0.12}
+        depthWrite={false}
+        roughness={0.6}
+        polygonOffset
+        polygonOffsetFactor={-1}
+        polygonOffsetUnits={-1}
+      />
+    </mesh>
+  )
+}
+
+/** Mic pinhole + microphone glyph under the battery cluster */
+function MicMarker() {
+  const map = useMemo(() => {
+    const c = document.createElement('canvas')
+    c.width = 128
+    c.height = 128
+    const ctx = c.getContext('2d')!
+    ctx.clearRect(0, 0, 128, 128)
+    const ink = '#2a2a28'
+    ctx.strokeStyle = ink
+    ctx.fillStyle = ink
+    ctx.lineWidth = 5
+    // mic capsule
+    ctx.beginPath()
+    ctx.roundRect(52, 28, 24, 40, 12)
+    ctx.stroke()
+    // yoke
+    ctx.beginPath()
+    ctx.arc(64, 68, 22, 0, Math.PI)
+    ctx.stroke()
+    ctx.beginPath()
+    ctx.moveTo(64, 90)
+    ctx.lineTo(64, 104)
+    ctx.stroke()
+    ctx.beginPath()
+    ctx.moveTo(48, 104)
+    ctx.lineTo(80, 104)
+    ctx.stroke()
+    const t = new THREE.CanvasTexture(c)
+    t.colorSpace = THREE.SRGBColorSpace
+    t.premultiplyAlpha = true
+    return t
+  }, [])
+  return (
+    <group>
+      {/* physical mic hole */}
+      <mesh position={[-0.028, 0, 0.004]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.006, 0.006, 0.008, 12]} />
+        <meshStandardMaterial color="#111" roughness={0.9} />
+      </mesh>
+      <mesh position={[0.022, 0, 0.001]} renderOrder={2}>
+        <planeGeometry args={[0.055, 0.055]} />
+        <meshStandardMaterial
+          map={map}
+          transparent
+          alphaTest={0.12}
+          depthWrite={false}
+          roughness={0.6}
+          polygonOffset
+          polygonOffsetFactor={-1}
+          polygonOffsetUnits={-1}
+        />
+      </mesh>
+    </group>
   )
 }
 
@@ -447,27 +620,38 @@ export default function Hes7Model() {
         />
       </mesh>
 
-      {/* Raised front buttons */}
-      <group position={[0, -H / 2 + 0.13, D / 2 + 0.01]}>
-        <mesh position={[-0.92, 0, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <cylinderGeometry args={[0.032, 0.032, 0.01, 24]} />
-          <meshStandardMaterial color="#e8e8e4" roughness={0.5} />
-        </mesh>
-        <mesh position={[-0.92, 0.006, 0]} rotation={[Math.PI / 2, 0, 0]}>
-          <torusGeometry args={[0.016, 0.0025, 8, 24, Math.PI * 1.55]} />
-          <meshStandardMaterial color="#333" />
-        </mesh>
-        <group position={[-0.7, 0, 0]}>
-          <FrontButton label="V-" width={0.095} />
+      {/* Bottom front controls — left: power/battery/mic, then V±/cam, then functions */}
+      <group position={[0, -H / 2 + 0.125, D / 2 + 0.008]}>
+        {/* Power (far left, circular like the product) */}
+        <group position={[-0.94, 0.01, 0]}>
+          <mesh rotation={[Math.PI / 2, 0, 0]} castShadow>
+            <cylinderGeometry args={[0.034, 0.034, 0.01, 28]} />
+            <meshStandardMaterial color="#e8e8e4" roughness={0.48} />
+          </mesh>
+          <FrontPowerGlyph />
         </group>
-        <group position={[-0.58, 0, 0]}>
-          <FrontButton label="V+" width={0.095} />
+        {/* Battery icon + LED pill (right of power) */}
+        <group position={[-0.76, 0.018, 0]}>
+          <BatteryStatus />
         </group>
-        <group position={[-0.46, 0, 0]}>
-          <FrontButton label="CAM" width={0.095} />
+        {/* Mic hole + symbol (under battery cluster) */}
+        <group position={[-0.78, -0.038, 0]}>
+          <MicMarker />
         </group>
+        {/* V- / V+ pair */}
+        <group position={[-0.52, 0.01, 0]}>
+          <FrontButton label="V-" width={0.09} />
+        </group>
+        <group position={[-0.41, 0.01, 0]}>
+          <FrontButton label="V+" width={0.09} />
+        </group>
+        {/* Camera */}
+        <group position={[-0.28, 0.01, 0]}>
+          <FrontButton glyph="camera" width={0.09} />
+        </group>
+        {/* Function keys */}
         {['F1', 'ECG', 'NIBP', 'SPO2', 'GLU'].map((lab, i) => (
-          <group key={lab} position={[0.15 + i * 0.155, 0, 0]}>
+          <group key={lab} position={[0.12 + i * 0.155, 0.01, 0]}>
             <FrontButton label={lab} width={0.14} />
           </group>
         ))}

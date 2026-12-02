@@ -36,14 +36,14 @@ function roundRect(
   ctx.closePath()
 }
 
-/** Front: screen + blank bottom bezel (buttons are 3D meshes) */
+/** Front: screen + blank bottom bezel (controls are separate meshes/decals) */
 export function frontBezelTexture() {
-  const key = 'front-v2'
+  const key = 'front-v3'
   if (canvasCache.has(key)) return canvasCache.get(key)!
   const { c, ctx } = makeCanvas(1024, 640)
   ctx.fillStyle = '#f2f2f0'
   ctx.fillRect(0, 0, 1024, 640)
-  // screen
+  // screen well
   ctx.fillStyle = '#0a0b0d'
   roundRect(ctx, 48, 36, 928, 430, 10)
   ctx.fill()
@@ -54,25 +54,18 @@ export function frontBezelTexture() {
   ctx.fillStyle = g
   roundRect(ctx, 48, 36, 928, 430, 10)
   ctx.fill()
-  // blank control strip (no printed duplicate buttons)
+  // front camera in top bezel center
+  ctx.fillStyle = '#1a1a1a'
+  ctx.beginPath()
+  ctx.arc(512, 22, 5, 0, Math.PI * 2)
+  ctx.fill()
+  ctx.fillStyle = '#3a4550'
+  ctx.beginPath()
+  ctx.arc(512, 22, 2.5, 0, Math.PI * 2)
+  ctx.fill()
+  // blank control strip — status/buttons are 3D/decals (avoid double paint)
   ctx.fillStyle = '#efefed'
   ctx.fillRect(40, 480, 944, 140)
-  // subtle power/status icons only (left)
-  ctx.strokeStyle = '#444'
-  ctx.lineWidth = 3
-  ctx.beginPath()
-  ctx.arc(100, 545, 14, 0, Math.PI * 2)
-  ctx.stroke()
-  ctx.beginPath()
-  ctx.moveTo(100, 533)
-  ctx.lineTo(100, 542)
-  ctx.stroke()
-  // battery
-  roundRect(ctx, 140, 538, 22, 12, 2)
-  ctx.stroke()
-  ctx.fillStyle = '#555'
-  ctx.fillRect(162, 541, 3, 6)
-  ctx.fillRect(142, 540, 12, 8)
   return cache(key, new THREE.CanvasTexture(c))
 }
 
