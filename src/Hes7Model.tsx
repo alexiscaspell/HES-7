@@ -1,0 +1,551 @@
+import { useMemo, useRef } from 'react'
+import { RoundedBox } from '@react-three/drei'
+import * as THREE from 'three'
+import { frontBezelTexture, topTexture } from './textures'
+
+const WHITE = '#f0f0ee'
+const WHITE_DARK = '#e4e4e0'
+const GREY = '#2a2c30'
+const GREY_MID = '#35383d'
+const GREY_DARK = '#1c1e21'
+const METAL = '#9aa0a6'
+
+type PortSpec = {
+  label: string
+  color: string
+  y: number
+  pinCount: number
+  warning?: boolean
+  pneumatic?: boolean
+}
+
+const LEFT_PORTS: PortSpec[] = [
+  { label: 'ECG', color: '#d8d6d2', y: 0.38, pinCount: 12 },
+  { label: 'SpO2', color: '#2f7fd4', y: 0.08, pinCount: 10 },
+  { label: 'NIBP', color: '#2f9e4f', y: -0.22, pinCount: 0, pneumatic: true, warning: true },
+  { label: 'T1', color: '#9a4a2e', y: -0.52, pinCount: 8 },
+]
+
+function PortLabel({ label }: { label: string }) {
+  const map = useMemo(() => {
+    const c = document.createElement('canvas')
+    c.width = 256
+    c.height = 140
+    const ctx = c.getContext('2d')!
+    ctx.fillStyle = '#f0f0ee'
+    ctx.fillRect(0, 0, 256, 140)
+    ctx.fillStyle = '#111'
+    ctx.textAlign = 'center'
+    ctx.lineWidth = 5
+    ctx.strokeStyle = '#111'
+    if (label === 'ECG') {
+      ctx.beginPath()
+      ctx.moveTo(50, 42)
+      ctx.lineTo(90, 42)
+      ctx.lineTo(105, 18)
+      ctx.lineTo(125, 68)
+      ctx.lineTo(145, 42)
+      ctx.lineTo(206, 42)
+      ctx.stroke()
+    } else if (label === 'SpO2') {
+      ctx.beginPath()
+      ctx.ellipse(128, 42, 34, 18, 0, 0, Math.PI * 2)
+      ctx.stroke()
+    } else if (label === 'NIBP') {
+      ctx.beginPath()
+      ctx.arc(128, 40, 20, 0, Math.PI * 2)
+      ctx.stroke()
+      ctx.beginPath()
+      ctx.arc(128, 40, 8, 0, Math.PI * 2)
+      ctx.fill()
+    } else {
+      ctx.beginPath()
+      ctx.moveTo(128, 12)
+      ctx.lineTo(128, 48)
+      ctx.stroke()
+      ctx.beginPath()
+      ctx.arc(128, 62, 14, 0, Math.PI * 2)
+      ctx.fill()
+    }
+    ctx.font = '800 48px "DM Sans", sans-serif'
+    ctx.fillText(label, 128, 122)
+    const t = new THREE.CanvasTexture(c)
+    t.colorSpace = THREE.SRGBColorSpace
+    t.anisotropy = 8
+    return t
+  }, [label])
+  return (
+    <mesh position={[-0.012, 0.125, 0]} rotation={[0, -Math.PI / 2, 0]}>
+      <planeGeometry args={[0.28, 0.15]} />
+      <meshBasicMaterial map={map} depthWrite={false} />
+    </mesh>
+  )
+}
+
+function ClinicalPort({
+  color,
+  pinCount,
+  pneumatic,
+  warning,
+}: {
+  color: string
+  pinCount: number
+  pneumatic?: boolean
+  warning?: boolean
+}) {
+  const pins = useMemo(() => {
+    if (pneumatic || pinCount <= 0) return []
+    const arr: [number, number][] = []
+    const outer = pinCount > 8 ? Math.ceil(pinCount * 0.55) : pinCount
+    const inner = pinCount - outer
+    for (let i = 0; i < outer; i++) {
+      const a = (i / outer) * Math.PI * 2 - Math.PI / 2
+      arr.push([Math.cos(a) * 0.032, Math.sin(a) * 0.032])
+    }
+    for (let i = 0; i < inner; i++) {
+      const a = (i / Math.max(inner, 1)) * Math.PI * 2
+      arr.push([Math.cos(a) * 0.014, Math.sin(a) * 0.014])
+    }
+    return arr
+  }, [pinCount, pneumatic])
+
+  // Port faces -X (outward left). Cylinder axis along X.
+  return (
+    <group>
+      {/* flush collar inset into wall */}
+      <mesh rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[0.078, 0.078, 0.022, 32]} />
+        <meshStandardMaterial color={color} roughness={0.4} metalness={0.12} />
+      </mesh>
+      <mesh position={[-0.006, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[0.058, 0.055, 0.028, 32]} />
+        <meshStandardMaterial color="#121212" roughness={0.85} />
+      </mesh>
+      {pneumatic ? (
+        <mesh position={[-0.012, 0, 0]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.03, 0.034, 0.04, 24]} />
+          <meshStandardMaterial color="#0a0a0a" roughness={0.7} />
+        </mesh>
+      ) : (
+        pins.map(([pz, py], i) => (
+          <mesh key={i} position={[-0.012, py, pz]} rotation={[0, 0, Math.PI / 2]}>
+            <cylinderGeometry args={[0.004, 0.004, 0.022, 8]} />
+            <meshStandardMaterial color="#d0d4d8" metalness={0.85} roughness={0.22} />
+          </mesh>
+        ))
+      )}
+      {warning && (
+        <mesh position={[-0.012, -0.1, 0]} rotation={[0, -Math.PI / 2, 0]}>
+          <circleGeometry args={[0.02, 3]} />
+          <meshStandardMaterial color="#e6c200" roughness={0.45} />
+        </mesh>
+      )}
+    </group>
+  )
+}
+
+function UsbPort({ wide = false }: { wide?: boolean }) {
+  const w = wide ? 0.052 : 0.045
+  const h = wide ? 0.01 : 0.014
+  return (
+    <group>
+      <mesh>
+        <boxGeometry args={[0.014, h, w]} />
+        <meshStandardMaterial color="#151515" roughness={0.55} />
+      </mesh>
+      <mesh position={[0.002, 0, 0]}>
+        <boxGeometry args={[0.006, h * 0.5, w * 0.65]} />
+        <meshStandardMaterial color={METAL} metalness={0.7} roughness={0.3} />
+      </mesh>
+    </group>
+  )
+}
+
+function CableClip() {
+  return (
+    <group>
+      <mesh castShadow>
+        <boxGeometry args={[0.055, 0.2, 0.035]} />
+        <meshStandardMaterial color={GREY_DARK} roughness={0.72} />
+      </mesh>
+      <mesh position={[0, 0.085, -0.02]}>
+        <boxGeometry args={[0.055, 0.03, 0.025]} />
+        <meshStandardMaterial color={GREY_DARK} roughness={0.72} />
+      </mesh>
+      <mesh position={[0, -0.085, -0.02]}>
+        <boxGeometry args={[0.055, 0.03, 0.025]} />
+        <meshStandardMaterial color={GREY_DARK} roughness={0.72} />
+      </mesh>
+      <mesh position={[0, 0.1, 0]} rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[0.027, 0.027, 0.055, 12]} />
+        <meshStandardMaterial color={GREY_DARK} roughness={0.72} />
+      </mesh>
+      <mesh position={[0, -0.1, 0]} rotation={[0, 0, Math.PI / 2]}>
+        <cylinderGeometry args={[0.027, 0.027, 0.055, 12]} />
+        <meshStandardMaterial color={GREY_DARK} roughness={0.72} />
+      </mesh>
+    </group>
+  )
+}
+
+function Screw({ dark = false }: { dark?: boolean }) {
+  return (
+    <group>
+      <mesh>
+        <cylinderGeometry args={[0.016, 0.016, 0.006, 16]} />
+        <meshStandardMaterial
+          color={dark ? '#2a2a2a' : '#b8b8b4'}
+          metalness={0.55}
+          roughness={0.35}
+        />
+      </mesh>
+      <mesh position={[0, 0.004, 0]} rotation={[0, Math.PI / 4, 0]}>
+        <boxGeometry args={[0.022, 0.002, 0.004]} />
+        <meshStandardMaterial color={dark ? '#111' : '#777'} />
+      </mesh>
+      <mesh position={[0, 0.004, 0]} rotation={[0, -Math.PI / 4, 0]}>
+        <boxGeometry args={[0.022, 0.002, 0.004]} />
+        <meshStandardMaterial color={dark ? '#111' : '#777'} />
+      </mesh>
+    </group>
+  )
+}
+
+function FrontButton({ label, width = 0.13 }: { label: string; width?: number }) {
+  const tex = useMemo(() => {
+    const c = document.createElement('canvas')
+    c.width = 128
+    c.height = 64
+    const ctx = c.getContext('2d')!
+    ctx.fillStyle = '#ebebe8'
+    ctx.fillRect(0, 0, 128, 64)
+    ctx.strokeStyle = '#c8c8c2'
+    ctx.lineWidth = 4
+    ctx.strokeRect(2, 2, 124, 60)
+    ctx.fillStyle = '#1a1a1a'
+    ctx.font = `700 ${label.length > 3 ? 22 : 28}px "DM Sans", sans-serif`
+    ctx.textAlign = 'center'
+    ctx.textBaseline = 'middle'
+    ctx.fillText(label, 64, 34)
+    const t = new THREE.CanvasTexture(c)
+    t.colorSpace = THREE.SRGBColorSpace
+    return t
+  }, [label])
+
+  return (
+    <mesh castShadow>
+      <boxGeometry args={[width, 0.065, 0.016]} />
+      <meshStandardMaterial map={tex} roughness={0.5} />
+    </mesh>
+  )
+}
+
+export default function Hes7Model() {
+  const group = useRef<THREE.Group>(null)
+
+  const frontMap = useMemo(() => frontBezelTexture(), [])
+  const topMap = useMemo(() => topTexture(), [])
+  const plateMap = useMemo(() => {
+    const c = document.createElement('canvas')
+    c.width = 512
+    c.height = 288
+    const ctx = c.getContext('2d')!
+    ctx.fillStyle = '#f7f7f5'
+    ctx.fillRect(0, 0, 512, 288)
+    ctx.fillStyle = '#111'
+    ctx.font = '700 38px "DM Sans", sans-serif'
+    ctx.fillText('Konsung', 130, 68)
+    ctx.font = '500 18px "DM Sans", sans-serif'
+    ctx.fillStyle = '#444'
+    ctx.fillText('Multi parameters Health', 130, 108)
+    ctx.fillText('Examination System', 130, 132)
+    ctx.fillStyle = '#111'
+    for (let y = 0; y < 11; y++) {
+      for (let x = 0; x < 11; x++) {
+        if ((x * 3 + y * 7) % 5 !== 0) ctx.fillRect(28 + x * 8, 40 + y * 8, 7, 7)
+      }
+    }
+    ctx.font = '14px "DM Sans", sans-serif'
+    ctx.fillStyle = '#666'
+    ctx.fillText('CE 1639   ·   IPX1', 130, 200)
+    ctx.fillText('HES-7', 130, 228)
+    const t = new THREE.CanvasTexture(c)
+    t.colorSpace = THREE.SRGBColorSpace
+    return t
+  }, [])
+
+  const W = 2.15
+  const H = 1.4
+  const D = 0.2
+
+  return (
+    <group ref={group} position={[0, 0.05, 0]}>
+      {/* Main white chassis */}
+      <RoundedBox args={[W, H, D]} radius={0.055} smoothness={6} castShadow receiveShadow>
+        <meshStandardMaterial color={WHITE} roughness={0.6} metalness={0.02} />
+      </RoundedBox>
+
+      {/* Front face: screen + bezel texture (buttons drawn only as 3D meshes) */}
+      <mesh position={[0, 0.06, D / 2 + 0.0015]}>
+        <planeGeometry args={[W - 0.1, H - 0.16]} />
+        <meshStandardMaterial map={frontMap} roughness={0.42} metalness={0.04} />
+      </mesh>
+
+      {/* Screen glass */}
+      <mesh position={[0, 0.15, D / 2 + 0.004]}>
+        <planeGeometry args={[W - 0.26, H - 0.52]} />
+        <meshPhysicalMaterial
+          color="#050608"
+          roughness={0.12}
+          metalness={0.08}
+          clearcoat={0.55}
+          clearcoatRoughness={0.18}
+          transparent
+          opacity={0.95}
+        />
+      </mesh>
+
+      {/* Raised front buttons */}
+      <group position={[0, -H / 2 + 0.13, D / 2 + 0.01]}>
+        <mesh position={[-0.92, 0, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <cylinderGeometry args={[0.032, 0.032, 0.01, 24]} />
+          <meshStandardMaterial color="#e8e8e4" roughness={0.5} />
+        </mesh>
+        <mesh position={[-0.92, 0.006, 0]} rotation={[Math.PI / 2, 0, 0]}>
+          <torusGeometry args={[0.016, 0.0025, 8, 24, Math.PI * 1.55]} />
+          <meshStandardMaterial color="#333" />
+        </mesh>
+        <group position={[-0.7, 0, 0]}>
+          <FrontButton label="V-" width={0.095} />
+        </group>
+        <group position={[-0.58, 0, 0]}>
+          <FrontButton label="V+" width={0.095} />
+        </group>
+        <group position={[-0.46, 0, 0]}>
+          <FrontButton label="CAM" width={0.095} />
+        </group>
+        {['F1', 'ECG', 'NIBP', 'SPO2', 'GLU'].map((lab, i) => (
+          <group key={lab} position={[0.15 + i * 0.155, 0, 0]}>
+            <FrontButton label={lab} width={0.14} />
+          </group>
+        ))}
+      </group>
+
+      {/* Left clinical ports — flush on -X face */}
+      <group position={[-W / 2 + 0.01, 0.02, 0.01]}>
+        {LEFT_PORTS.map((p) => (
+          <group key={p.label} position={[0, p.y, 0]}>
+            <ClinicalPort
+              color={p.color}
+              pinCount={p.pinCount}
+              pneumatic={p.pneumatic}
+              warning={p.warning}
+            />
+            <PortLabel label={p.label} />
+          </group>
+        ))}
+      </group>
+
+      {/* Right I/O recess */}
+      <group position={[W / 2 - 0.01, 0.05, 0.01]}>
+        <mesh position={[0.005, 0.02, 0]}>
+          <boxGeometry args={[0.02, 0.9, 0.13]} />
+          <meshStandardMaterial color="#e8e8e4" roughness={0.65} />
+        </mesh>
+        {/* SD */}
+        <mesh position={[0.012, 0.38, 0]}>
+          <boxGeometry args={[0.01, 0.01, 0.03]} />
+          <meshStandardMaterial color="#222" />
+        </mesh>
+        <mesh position={[0.012, 0.34, 0]}>
+          <boxGeometry args={[0.01, 0.01, 0.03]} />
+          <meshStandardMaterial color="#222" />
+        </mesh>
+        <group position={[0.012, 0.22, 0]}>
+          <UsbPort />
+        </group>
+        <group position={[0.012, 0.16, 0]}>
+          <UsbPort />
+        </group>
+        <group position={[0.012, 0.08, 0]}>
+          <UsbPort wide />
+        </group>
+        <group position={[0.012, -0.02, 0]}>
+          <UsbPort />
+        </group>
+        <group position={[0.012, -0.08, 0]}>
+          <UsbPort />
+        </group>
+        <group position={[0.012, -0.22, 0]}>
+          <mesh>
+            <boxGeometry args={[0.02, 0.038, 0.05]} />
+            <meshStandardMaterial color="#1a1a1a" />
+          </mesh>
+          <mesh position={[0.004, 0.004, 0]}>
+            <boxGeometry args={[0.008, 0.018, 0.032]} />
+            <meshStandardMaterial color={METAL} metalness={0.55} roughness={0.35} />
+          </mesh>
+        </group>
+        {/* speaker */}
+        <group position={[0.008, -0.5, 0]}>
+          {Array.from({ length: 20 }).map((_, i) => {
+            const col = i % 5
+            const row = Math.floor(i / 5)
+            const dz = (col - 2) * 0.02
+            const dy = (row - 1.5) * 0.02
+            if (dz * dz + dy * dy > 0.0025) return null
+            return (
+              <mesh key={i} position={[0, dy, dz]} rotation={[0, 0, Math.PI / 2]}>
+                <cylinderGeometry args={[0.0045, 0.0045, 0.008, 8]} />
+                <meshStandardMaterial color="#b0b0ac" />
+              </mesh>
+            )
+          })}
+        </group>
+      </group>
+
+      {/* Top vent / handle */}
+      <mesh position={[0, H / 2 + 0.001, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+        <planeGeometry args={[W - 0.12, D]} />
+        <meshStandardMaterial map={topMap} roughness={0.58} />
+      </mesh>
+      <group position={[0, H / 2 + 0.008, 0]}>
+        <RoundedBox args={[0.52, 0.035, 0.11]} radius={0.012} smoothness={4}>
+          <meshStandardMaterial color={WHITE_DARK} roughness={0.55} />
+        </RoundedBox>
+        {Array.from({ length: 9 }).map((_, i) => (
+          <mesh key={i} position={[-0.18 + i * 0.045, 0.008, 0]}>
+            <boxGeometry args={[0.012, 0.02, 0.085]} />
+            <meshStandardMaterial color="#c5c5c0" roughness={0.7} />
+          </mesh>
+        ))}
+      </group>
+
+      {/* White rear plate (thin) */}
+      <mesh position={[0, 0, -D / 2 - 0.001]} rotation={[0, Math.PI, 0]}>
+        <planeGeometry args={[W - 0.06, H - 0.06]} />
+        <meshStandardMaterial color={WHITE_DARK} roughness={0.62} />
+      </mesh>
+
+      {/* Top vent on rear white frame */}
+      <group position={[0, H / 2 - 0.08, -D / 2 - 0.004]}>
+        {Array.from({ length: 12 }).map((_, i) => (
+          <mesh key={i} position={[-0.13 + i * 0.024, 0, 0]}>
+            <boxGeometry args={[0.01, 0.045, 0.006]} />
+            <meshStandardMaterial color="#c8c8c4" />
+          </mesh>
+        ))}
+      </group>
+
+      {/* Dark rear module — protrudes toward -Z */}
+      <group position={[0, -0.04, -D / 2 - 0.16]}>
+        <RoundedBox args={[1.65, 1.1, 0.3]} radius={0.045} smoothness={5} castShadow>
+          <meshStandardMaterial color={GREY} roughness={0.78} metalness={0.04} />
+        </RoundedBox>
+
+        {/* upper shelf for clips (outward face is -Z) */}
+        <RoundedBox
+          args={[1.5, 0.42, 0.06]}
+          radius={0.025}
+          smoothness={4}
+          position={[0, 0.28, -0.14]}
+          castShadow
+        >
+          <meshStandardMaterial color={GREY_MID} roughness={0.75} />
+        </RoundedBox>
+
+        {/* cable clips on outward rear */}
+        {[-0.52, -0.17, 0.17, 0.52].map((x) => (
+          <group key={x} position={[x, 0.28, -0.2]}>
+            <CableClip />
+          </group>
+        ))}
+
+        {/* rear aux ports */}
+        {[
+          { x: -0.42, color: '#e07020', pins: 4 },
+          { x: -0.22, color: '#c03030', pins: 4 },
+          { x: 0.02, color: '#2f7fd4', pins: 6 },
+        ].map((p) => (
+          <group key={p.x} position={[p.x, -0.3, -0.155]}>
+            <mesh rotation={[Math.PI / 2, 0, 0]}>
+              <cylinderGeometry args={[0.042, 0.042, 0.02, 24]} />
+              <meshStandardMaterial color={p.color} roughness={0.4} />
+            </mesh>
+            <mesh position={[0, 0, -0.008]} rotation={[Math.PI / 2, 0, 0]}>
+              <cylinderGeometry args={[0.028, 0.028, 0.016, 24]} />
+              <meshStandardMaterial color="#0d0d0d" />
+            </mesh>
+            {Array.from({ length: p.pins }).map((_, i) => {
+              const a = (i / p.pins) * Math.PI * 2
+              const r = 0.014
+              return (
+                <mesh
+                  key={i}
+                  position={[Math.cos(a) * r, Math.sin(a) * r, -0.016]}
+                  rotation={[Math.PI / 2, 0, 0]}
+                >
+                  <cylinderGeometry args={[0.0028, 0.0028, 0.012, 6]} />
+                  <meshStandardMaterial color="#ccc" metalness={0.8} roughness={0.2} />
+                </mesh>
+              )
+            })}
+          </group>
+        ))}
+
+        {/* label plate */}
+        <mesh position={[0.4, -0.28, -0.155]} castShadow>
+          <boxGeometry args={[0.52, 0.3, 0.012]} />
+          <meshStandardMaterial color="#f5f5f3" roughness={0.48} />
+        </mesh>
+        <mesh position={[0.4, -0.28, -0.162]} rotation={[0, Math.PI, 0]}>
+          <planeGeometry args={[0.49, 0.27]} />
+          <meshBasicMaterial map={plateMap} />
+        </mesh>
+
+        <group position={[0.52, 0.02, -0.155]} rotation={[Math.PI / 2, 0, 0]}>
+          <Screw dark />
+        </group>
+      </group>
+
+      {/* Corner screws on white rear */}
+      {[
+        [-0.92, 0.58],
+        [0.92, 0.58],
+        [-0.92, -0.58],
+        [0.92, -0.58],
+      ].map(([x, y]) => (
+        <group key={`${x}-${y}`} position={[x, y, -D / 2 - 0.005]} rotation={[Math.PI / 2, 0, 0]}>
+          <Screw />
+        </group>
+      ))}
+
+      {/* Kickstand: plate from rear hinge down to floor */}
+      <group position={[0, -H / 2 + 0.08, -D / 2 - 0.02]}>
+        <mesh position={[0, -0.02, -0.02]} rotation={[0, 0, Math.PI / 2]}>
+          <cylinderGeometry args={[0.014, 0.014, 0.95, 16]} />
+          <meshStandardMaterial color={WHITE_DARK} roughness={0.5} />
+        </mesh>
+        <group position={[0, -0.22, -0.28]} rotation={[0.95, 0, 0]}>
+          <RoundedBox args={[0.95, 0.028, 0.55]} radius={0.01} smoothness={4} castShadow>
+            <meshStandardMaterial color={WHITE} roughness={0.58} />
+          </RoundedBox>
+          {[-0.35, 0.35].map((x) => (
+            <mesh key={x} position={[x, -0.018, 0.22]} castShadow>
+              <cylinderGeometry args={[0.028, 0.03, 0.014, 12]} />
+              <meshStandardMaterial color="#2e2e2e" roughness={0.92} />
+            </mesh>
+          ))}
+        </group>
+      </group>
+
+      {/* Rubber feet flush under front bottom edge */}
+      {[-0.75, 0.75].map((x) => (
+        <mesh key={x} position={[x, -H / 2 - 0.01, 0.05]} castShadow>
+          <cylinderGeometry args={[0.035, 0.038, 0.018, 16]} />
+          <meshStandardMaterial color="#2e2e2e" roughness={0.92} />
+        </mesh>
+      ))}
+    </group>
+  )
+}
