@@ -286,18 +286,195 @@ function ClinicalPort({
   )
 }
 
-function UsbPort({ wide = false }: { wide?: boolean }) {
-  const w = wide ? 0.052 : 0.045
-  const h = wide ? 0.01 : 0.014
+type SideIconKind = 'sim' | 'sd' | 'usb' | 'ethernet'
+
+function SideIoIcon({ kind }: { kind: SideIconKind }) {
+  const map = useMemo(() => {
+    const c = document.createElement('canvas')
+    c.width = 128
+    c.height = 128
+    const ctx = c.getContext('2d')!
+    ctx.clearRect(0, 0, 128, 128)
+    const ink = '#2a2a28'
+    ctx.fillStyle = ink
+    ctx.strokeStyle = ink
+    ctx.lineWidth = 5
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
+    if (kind === 'sim') {
+      // SIM card with clipped corner + insert arrow
+      ctx.beginPath()
+      ctx.moveTo(40, 30)
+      ctx.lineTo(78, 30)
+      ctx.lineTo(92, 44)
+      ctx.lineTo(92, 98)
+      ctx.lineTo(40, 98)
+      ctx.closePath()
+      ctx.stroke()
+      ctx.strokeRect(50, 55, 28, 30)
+      ctx.beginPath()
+      ctx.moveTo(66, 18)
+      ctx.lineTo(66, 28)
+      ctx.moveTo(56, 24)
+      ctx.lineTo(66, 32)
+      ctx.lineTo(76, 24)
+      ctx.stroke()
+    } else if (kind === 'sd') {
+      // microSD / eject style mark
+      ctx.strokeRect(44, 36, 40, 56)
+      ctx.beginPath()
+      ctx.moveTo(84, 36)
+      ctx.lineTo(96, 48)
+      ctx.lineTo(96, 92)
+      ctx.lineTo(84, 92)
+      ctx.stroke()
+      ctx.beginPath()
+      ctx.moveTo(64, 22)
+      ctx.lineTo(64, 34)
+      ctx.moveTo(54, 28)
+      ctx.lineTo(64, 38)
+      ctx.lineTo(74, 28)
+      ctx.stroke()
+    } else if (kind === 'usb') {
+      // USB trident
+      ctx.beginPath()
+      ctx.moveTo(64, 108)
+      ctx.lineTo(64, 55)
+      ctx.stroke()
+      ctx.beginPath()
+      ctx.arc(64, 42, 10, 0, Math.PI * 2)
+      ctx.stroke()
+      ctx.beginPath()
+      ctx.moveTo(64, 70)
+      ctx.lineTo(40, 48)
+      ctx.moveTo(64, 70)
+      ctx.lineTo(88, 48)
+      ctx.stroke()
+      ctx.fillRect(34, 40, 12, 12)
+      ctx.beginPath()
+      ctx.moveTo(88, 36)
+      ctx.lineTo(98, 48)
+      ctx.lineTo(78, 48)
+      ctx.closePath()
+      ctx.fill()
+    } else {
+      // LAN / three-node network
+      ctx.strokeRect(48, 28, 32, 24)
+      ctx.strokeRect(22, 78, 28, 22)
+      ctx.strokeRect(78, 78, 28, 22)
+      ctx.beginPath()
+      ctx.moveTo(64, 52)
+      ctx.lineTo(64, 68)
+      ctx.moveTo(64, 68)
+      ctx.lineTo(36, 78)
+      ctx.moveTo(64, 68)
+      ctx.lineTo(92, 78)
+      ctx.stroke()
+    }
+    const t = new THREE.CanvasTexture(c)
+    t.colorSpace = THREE.SRGBColorSpace
+    t.premultiplyAlpha = true
+    return t
+  }, [kind])
+
+  return (
+    <mesh rotation={[0, Math.PI / 2, 0]} renderOrder={2}>
+      <planeGeometry args={[0.05, 0.05]} />
+      <meshStandardMaterial
+        map={map}
+        transparent
+        alphaTest={0.12}
+        depthWrite={false}
+        roughness={0.62}
+        polygonOffset
+        polygonOffsetFactor={-1}
+        polygonOffsetUnits={-1}
+      />
+    </mesh>
+  )
+}
+
+/** Thin card slot (SIM / microSD) opening on +X face */
+function CardSlot({ width = 0.036 }: { width?: number }) {
   return (
     <group>
       <mesh>
-        <boxGeometry args={[0.014, h, w]} />
+        <boxGeometry args={[0.012, 0.008, width]} />
+        <meshStandardMaterial color="#1a1a1a" roughness={0.7} />
+      </mesh>
+      <mesh position={[0.003, 0, 0]}>
+        <boxGeometry args={[0.004, 0.004, width * 0.7]} />
+        <meshStandardMaterial color="#333" metalness={0.4} roughness={0.45} />
+      </mesh>
+    </group>
+  )
+}
+
+/** Single USB-A receptacle (opening faces +X) */
+function UsbA() {
+  return (
+    <group>
+      <mesh>
+        <boxGeometry args={[0.016, 0.014, 0.048]} />
+        <meshStandardMaterial color="#121212" roughness={0.55} />
+      </mesh>
+      <mesh position={[0.003, 0.002, 0]}>
+        <boxGeometry args={[0.008, 0.005, 0.032]} />
+        <meshStandardMaterial color={METAL} metalness={0.75} roughness={0.28} />
+      </mesh>
+    </group>
+  )
+}
+
+function DualUsbA() {
+  return (
+    <group>
+      <mesh position={[0, 0, 0]}>
+        <boxGeometry args={[0.018, 0.038, 0.056]} />
+        <meshStandardMaterial color="#0e0e0e" roughness={0.6} />
+      </mesh>
+      <group position={[0.002, 0.009, 0]}>
+        <UsbA />
+      </group>
+      <group position={[0.002, -0.009, 0]}>
+        <UsbA />
+      </group>
+    </group>
+  )
+}
+
+/** Micro-USB (trapezoid opening) */
+function MicroUsb() {
+  return (
+    <group>
+      <mesh>
+        <boxGeometry args={[0.014, 0.01, 0.034]} />
         <meshStandardMaterial color="#151515" roughness={0.55} />
       </mesh>
-      <mesh position={[0.002, 0, 0]}>
-        <boxGeometry args={[0.006, h * 0.5, w * 0.65]} />
+      <mesh position={[0.003, 0, 0]}>
+        <boxGeometry args={[0.006, 0.005, 0.022]} />
         <meshStandardMaterial color={METAL} metalness={0.7} roughness={0.3} />
+      </mesh>
+    </group>
+  )
+}
+
+/** RJ45 Ethernet */
+function EthernetPort() {
+  return (
+    <group>
+      <mesh>
+        <boxGeometry args={[0.022, 0.036, 0.052]} />
+        <meshStandardMaterial color="#1a1a1a" roughness={0.55} />
+      </mesh>
+      <mesh position={[0.005, 0.004, 0]}>
+        <boxGeometry args={[0.01, 0.018, 0.034]} />
+        <meshStandardMaterial color={METAL} metalness={0.55} roughness={0.35} />
+      </mesh>
+      {/* latch cut */}
+      <mesh position={[0.006, -0.012, 0]}>
+        <boxGeometry args={[0.008, 0.008, 0.018]} />
+        <meshStandardMaterial color="#0a0a0a" />
       </mesh>
     </group>
   )
@@ -498,33 +675,30 @@ function BatteryStatus() {
   )
 }
 
-/** Mic pinhole + microphone glyph under the battery cluster */
+/** Tiny mic pinhole + glyph — sits near the screen edge (photo: between cam and F1). */
 function MicMarker() {
   const map = useMemo(() => {
     const c = document.createElement('canvas')
-    c.width = 128
-    c.height = 128
+    c.width = 64
+    c.height = 64
     const ctx = c.getContext('2d')!
-    ctx.clearRect(0, 0, 128, 128)
-    const ink = '#2a2a28'
+    ctx.clearRect(0, 0, 64, 64)
+    const ink = '#333'
     ctx.strokeStyle = ink
     ctx.fillStyle = ink
-    ctx.lineWidth = 5
-    // mic capsule
+    ctx.lineWidth = 3
+    // tiny capsule mic
     ctx.beginPath()
-    ctx.roundRect(52, 28, 24, 40, 12)
-    ctx.stroke()
-    // yoke
-    ctx.beginPath()
-    ctx.arc(64, 68, 22, 0, Math.PI)
+    ctx.roundRect(26, 10, 12, 22, 6)
     ctx.stroke()
     ctx.beginPath()
-    ctx.moveTo(64, 90)
-    ctx.lineTo(64, 104)
+    ctx.arc(32, 32, 10, 0.15, Math.PI - 0.15)
     ctx.stroke()
     ctx.beginPath()
-    ctx.moveTo(48, 104)
-    ctx.lineTo(80, 104)
+    ctx.moveTo(32, 42)
+    ctx.lineTo(32, 50)
+    ctx.moveTo(24, 50)
+    ctx.lineTo(40, 50)
     ctx.stroke()
     const t = new THREE.CanvasTexture(c)
     t.colorSpace = THREE.SRGBColorSpace
@@ -533,13 +707,14 @@ function MicMarker() {
   }, [])
   return (
     <group>
-      {/* physical mic hole */}
-      <mesh position={[-0.028, 0, 0.004]} rotation={[Math.PI / 2, 0, 0]}>
-        <cylinderGeometry args={[0.006, 0.006, 0.008, 12]} />
+      {/* pinhole closest to the screen ( +Y in this strip ) */}
+      <mesh position={[0.012, 0.01, 0.003]} rotation={[Math.PI / 2, 0, 0]}>
+        <cylinderGeometry args={[0.0035, 0.0035, 0.006, 10]} />
         <meshStandardMaterial color="#111" roughness={0.9} />
       </mesh>
-      <mesh position={[0.022, 0, 0.001]} renderOrder={2}>
-        <planeGeometry args={[0.055, 0.055]} />
+      {/* tiny glyph toward the outer bezel edge */}
+      <mesh position={[-0.01, -0.006, 0.001]} renderOrder={2}>
+        <planeGeometry args={[0.028, 0.028]} />
         <meshStandardMaterial
           map={map}
           transparent
@@ -634,10 +809,6 @@ export default function Hes7Model() {
         <group position={[-0.76, 0.018, 0]}>
           <BatteryStatus />
         </group>
-        {/* Mic hole + symbol (under battery cluster) */}
-        <group position={[-0.78, -0.038, 0]}>
-          <MicMarker />
-        </group>
         {/* V- / V+ pair */}
         <group position={[-0.52, 0.01, 0]}>
           <FrontButton label="V-" width={0.09} />
@@ -648,6 +819,10 @@ export default function Hes7Model() {
         {/* Camera */}
         <group position={[-0.28, 0.01, 0]}>
           <FrontButton glyph="camera" width={0.09} />
+        </group>
+        {/* Mic: between camera and F1, tight against the screen edge */}
+        <group position={[-0.06, 0.048, 0]}>
+          <MicMarker />
         </group>
         {/* Function keys */}
         {['F1', 'ECG', 'NIBP', 'SPO2', 'GLU'].map((lab, i) => (
@@ -672,61 +847,89 @@ export default function Hes7Model() {
         ))}
       </group>
 
-      {/* Right I/O recess */}
-      <group position={[W / 2 - 0.01, 0.05, 0.01]}>
-        <mesh position={[0.005, 0.02, 0]}>
-          <boxGeometry args={[0.02, 0.9, 0.13]} />
-          <meshStandardMaterial color="#e8e8e4" roughness={0.65} />
+      {/* Right I/O recess: SIM, microSD, USB-A×4, micro-USB, Ethernet, speaker */}
+      <group position={[W / 2 - 0.01, 0.02, 0.01]}>
+        <mesh position={[0.004, 0, 0]}>
+          <boxGeometry args={[0.018, 0.95, 0.14]} />
+          <meshStandardMaterial color="#ecece8" roughness={0.62} />
         </mesh>
-        {/* SD */}
-        <mesh position={[0.012, 0.38, 0]}>
-          <boxGeometry args={[0.01, 0.01, 0.03]} />
-          <meshStandardMaterial color="#222" />
-        </mesh>
-        <mesh position={[0.012, 0.34, 0]}>
-          <boxGeometry args={[0.01, 0.01, 0.03]} />
-          <meshStandardMaterial color="#222" />
-        </mesh>
-        <group position={[0.012, 0.22, 0]}>
-          <UsbPort />
+
+        {/* SIM */}
+        <group position={[0.01, 0.4, 0.01]}>
+          <CardSlot width={0.04} />
+          <group position={[0.002, 0, -0.04]}>
+            <SideIoIcon kind="sim" />
+          </group>
         </group>
-        <group position={[0.012, 0.16, 0]}>
-          <UsbPort />
+        {/* microSD */}
+        <group position={[0.01, 0.34, 0.01]}>
+          <CardSlot width={0.032} />
+          <group position={[0.002, 0, -0.038]}>
+            <SideIoIcon kind="sd" />
+          </group>
         </group>
-        <group position={[0.012, 0.08, 0]}>
-          <UsbPort wide />
+
+        {/* Dual USB-A (upper) */}
+        <group position={[0.01, 0.22, 0]}>
+          <DualUsbA />
+          <group position={[0.002, 0, 0.045]}>
+            <SideIoIcon kind="usb" />
+          </group>
         </group>
-        <group position={[0.012, -0.02, 0]}>
-          <UsbPort />
+        {/* Micro-USB */}
+        <group position={[0.01, 0.1, 0]}>
+          <MicroUsb />
+          <group position={[0.002, 0, 0.04]}>
+            <SideIoIcon kind="usb" />
+          </group>
         </group>
-        <group position={[0.012, -0.08, 0]}>
-          <UsbPort />
+        {/* Dual USB-A (lower) */}
+        <group position={[0.01, -0.02, 0]}>
+          <DualUsbA />
+          <group position={[0.002, 0, 0.045]}>
+            <SideIoIcon kind="usb" />
+          </group>
         </group>
-        <group position={[0.012, -0.22, 0]}>
-          <mesh>
-            <boxGeometry args={[0.02, 0.038, 0.05]} />
-            <meshStandardMaterial color="#1a1a1a" />
-          </mesh>
-          <mesh position={[0.004, 0.004, 0]}>
-            <boxGeometry args={[0.008, 0.018, 0.032]} />
-            <meshStandardMaterial color={METAL} metalness={0.55} roughness={0.35} />
-          </mesh>
+        {/* Ethernet RJ45 */}
+        <group position={[0.01, -0.16, 0]}>
+          <EthernetPort />
+          <group position={[0.002, 0, 0.045]}>
+            <SideIoIcon kind="ethernet" />
+          </group>
         </group>
-        {/* speaker */}
-        <group position={[0.008, -0.5, 0]}>
-          {Array.from({ length: 20 }).map((_, i) => {
-            const col = i % 5
-            const row = Math.floor(i / 5)
-            const dz = (col - 2) * 0.02
-            const dy = (row - 1.5) * 0.02
-            if (dz * dz + dy * dy > 0.0025) return null
-            return (
-              <mesh key={i} position={[0, dy, dz]} rotation={[0, 0, Math.PI / 2]}>
-                <cylinderGeometry args={[0.0045, 0.0045, 0.008, 8]} />
-                <meshStandardMaterial color="#b0b0ac" />
-              </mesh>
-            )
-          })}
+
+        {/* Speaker grille — circular hole pattern */}
+        <group position={[0.008, -0.38, 0]}>
+          {[
+            [0, 0],
+            [-1, 0.7],
+            [1, 0.7],
+            [-1.5, 0],
+            [1.5, 0],
+            [-1, -0.7],
+            [1, -0.7],
+            [0, 1.2],
+            [0, -1.2],
+            [-0.75, 1.3],
+            [0.75, 1.3],
+            [-0.75, -1.3],
+            [0.75, -1.3],
+            [-1.6, 0.85],
+            [1.6, 0.85],
+            [-1.6, -0.85],
+            [1.6, -0.85],
+            [0, 1.9],
+            [0, -1.9],
+          ].map(([cz, cy], i) => (
+            <mesh
+              key={i}
+              position={[0, cy * 0.014, cz * 0.014]}
+              rotation={[0, 0, Math.PI / 2]}
+            >
+              <cylinderGeometry args={[0.0042, 0.0042, 0.008, 10]} />
+              <meshStandardMaterial color="#9a9a96" roughness={0.75} />
+            </mesh>
+          ))}
         </group>
       </group>
 
