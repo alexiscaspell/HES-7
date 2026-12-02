@@ -32,12 +32,15 @@ function PortLabel({ label }: { label: string }) {
     c.width = 256
     c.height = 140
     const ctx = c.getContext('2d')!
-    ctx.fillStyle = '#f0f0ee'
-    ctx.fillRect(0, 0, 256, 140)
-    ctx.fillStyle = '#111'
+    // Transparent canvas: only dark silkscreen ink (printed on plastic).
+    ctx.clearRect(0, 0, 256, 140)
+    const ink = '#2c2c2a'
+    ctx.fillStyle = ink
+    ctx.strokeStyle = ink
     ctx.textAlign = 'center'
     ctx.lineWidth = 5
-    ctx.strokeStyle = '#111'
+    ctx.lineCap = 'round'
+    ctx.lineJoin = 'round'
     if (label === 'ECG') {
       ctx.beginPath()
       ctx.moveTo(50, 42)
@@ -67,17 +70,32 @@ function PortLabel({ label }: { label: string }) {
       ctx.arc(128, 62, 14, 0, Math.PI * 2)
       ctx.fill()
     }
-    ctx.font = '800 48px "DM Sans", sans-serif'
+    ctx.font = '700 44px "DM Sans", sans-serif'
     ctx.fillText(label, 128, 122)
     const t = new THREE.CanvasTexture(c)
     t.colorSpace = THREE.SRGBColorSpace
     t.anisotropy = 8
+    t.premultiplyAlpha = true
     return t
   }, [label])
   return (
-    <mesh position={[-0.012, 0.125, 0]} rotation={[0, -Math.PI / 2, 0]}>
-      <planeGeometry args={[0.28, 0.15]} />
-      <meshBasicMaterial map={map} depthWrite={false} />
+    <mesh
+      position={[-0.011, 0.125, 0]}
+      rotation={[0, -Math.PI / 2, 0]}
+      renderOrder={2}
+    >
+      <planeGeometry args={[0.26, 0.14]} />
+      <meshStandardMaterial
+        map={map}
+        transparent
+        alphaTest={0.15}
+        depthWrite={false}
+        roughness={0.62}
+        metalness={0.02}
+        polygonOffset
+        polygonOffsetFactor={-1}
+        polygonOffsetUnits={-1}
+      />
     </mesh>
   )
 }
