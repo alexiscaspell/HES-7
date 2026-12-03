@@ -2,8 +2,9 @@ import { defineConfig, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import { resolve } from 'node:path'
 
-// Project Pages URL: https://alexiscaspell.github.io/HES-7/
-// Pages deploys from branch main /, so `npm run build` copies dist → root.
+// Custom domain https://hes.toast.com.ar/ serves the site at `/`
+// (GitHub Pages + CNAME). Build with base `/` so assets resolve at
+// /assets/... — not /HES-7/assets/...
 // Dev always serves index.vite.html so a production index.html on disk
 // (needed for Pages) does not blank the local Vite server.
 function serveViteIndex(): Plugin {
@@ -21,8 +22,8 @@ function serveViteIndex(): Plugin {
   }
 }
 
-export default defineConfig(({ command }) => ({
-  base: command === 'build' ? '/HES-7/' : '/',
+export default defineConfig({
+  base: '/',
   plugins: [react(), serveViteIndex()],
   build: {
     rollupOptions: {
@@ -38,4 +39,4 @@ export default defineConfig(({ command }) => ({
     host: '127.0.0.1',
     port: 5173,
   },
-}))
+})

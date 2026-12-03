@@ -14,8 +14,8 @@ if (!builtIndex) {
   process.exit(1)
 }
 
-let html = readFileSync(builtIndex, 'utf8')
-// Ensure script/link paths stay under /HES-7/ (base already set in vite build).
+const html = readFileSync(builtIndex, 'utf8')
+// Normalize to dist/index.html (rollup input may be index.vite.html).
 if (builtIndex.endsWith('index.vite.html')) {
   const dest = join(dist, 'index.html')
   writeFileSync(dest, html)
